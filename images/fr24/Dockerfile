@@ -14,7 +14,7 @@ ARG FR24FEED_VERSION=1.0.57-1
 ARG FR24FEED_SHA256_AMD64=7d746c4b32a2f82bb8dd2c7666e3f8eb7028e2833d603fc8a7a6907d6fae328d
 ARG FR24FEED_SHA256_ARM64=8bfdef70dfb727d23bd20370889eb659adf10f51975699bf1297acc3440dc579
 
-FROM --platform=$BUILDPLATFORM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS download
+FROM --platform=$BUILDPLATFORM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS download
 ARG TARGETARCH
 ARG FR24FEED_VERSION
 ARG FR24FEED_SHA256_AMD64
@@ -33,13 +33,13 @@ RUN set -eu; \
     tar -xzf /tmp/fr24feed.tgz -C /tmp; \
     install -D -m 0755 "/tmp/fr24feed_${TARGETARCH}/fr24feed" /out/fr24feed
 
-FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine3.24@sha256:f92b6ef800e499660581efdabdf25d9d817a9d124eaf900924f0504e7e27e12d AS noop-shell
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS noop-shell
 ARG TARGETOS
 ARG TARGETARCH
 COPY noop-shell/main.go /src/main.go
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/noop-shell /src/main.go
 
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
 COPY --from=noop-shell /out/noop-shell /bin/bash
 COPY --from=download /out/fr24feed /usr/bin/fr24feed
