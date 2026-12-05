@@ -35,7 +35,7 @@ jobs:
   tag:
     permissions:
       contents: write
-    uses: hwinther/reusable-workflows/.github/workflows/tag-and-release.yml@3a42f0c604e95cd46a9b9e01519aea3f425c5589 # v2.33.0
+    uses: hwinther/reusable-workflows/.github/workflows/tag-and-release.yml@959a31d22b4b8e07cadd86e99953277ace3c4d61 # v2.48.2
     with:
       tag_name: ${{ inputs.tag_name }}
       release_notes: ${{ inputs.release_notes }}
