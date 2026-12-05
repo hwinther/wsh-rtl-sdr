@@ -2,9 +2,38 @@
 
 RTL-SDR wiki and code snippets
 
+## Status
+
+| | |
+|---|---|
+| **Test and release** | [![Smoke test container images](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/smoke-test.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/smoke-test.yml) [![Publish release](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/release.yml) [![Create release](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/tag-and-release.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/tag-and-release.yml) |
+| **Maintenance** | [![Bump upstream sources](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/bump-sources.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/bump-sources.yml) [![Bump fr24feed](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/bump-fr24feed.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/bump-fr24feed.yml) [![Prune GHCR](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/prune-ghcr.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/prune-ghcr.yml) |
+| **Security** | [![zizmor - GitHub Actions SAST](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/zizmor.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/zizmor.yml) [![poutine - GitHub Actions SAST](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/poutine.yml/badge.svg?branch=main)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/poutine.yml) |
+
+## Container images
+
+Built for `linux/amd64` and `linux/arm64` (gsm-tools: amd64 only) from [`images/`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images) and published to GHCR by one
+`build-<image>.yml` workflow each; the badge shows that workflow's latest run on `main` (build, Grype scan, push).
+Kubernetes manifests are in [`deploy/`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/deploy).
+
+| Image | What | Build | Package (`ghcr.io/hwinther/…`) |
+|---|---|---|---|
+| [`readsb`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/readsb) | ADS-B decoder (wiedehopf), static musl binary on distroless | [![Build readsb](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-readsb.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-readsb.yml) | [`wsh-rtl-sdr/readsb`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Freadsb) |
+| [`tar1090`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/tar1090) | ADS-B map web UI, static files served by wshno/static-server | [![Build tar1090](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-tar1090.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-tar1090.yml) | [`wsh-rtl-sdr/tar1090`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Ftar1090) |
+| [`adsb-mqtt`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/adsb-mqtt) | Republishes readsb's aircraft.json to MQTT | [![Build adsb-mqtt](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-adsb-mqtt.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-adsb-mqtt.yml) | [`wsh-rtl-sdr/adsb-mqtt`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fadsb-mqtt) |
+| [`dump1090-exporter`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/dump1090-exporter) | Prometheus exporter for readsb's stats, aircraft and receiver JSON | [![Build dump1090-exporter](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-dump1090-exporter.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-dump1090-exporter.yml) | [`wsh-rtl-sdr/dump1090-exporter`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fdump1090-exporter) |
+| [`fr24`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/fr24) | Flightradar24 feeder (fr24feed) | [![Build fr24](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-fr24.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-fr24.yml) | [`wsh-rtl-sdr/fr24`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Ffr24) |
+| [`piaware`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/piaware) | FlightAware feeder with faup1090 and fa-mlat-client | [![Build piaware](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-piaware.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-piaware.yml) | [`wsh-rtl-sdr/piaware`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fpiaware) |
+| [`opensky`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/opensky) | OpenSky Network feeder | [![Build opensky](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-opensky.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-opensky.yml) | [`wsh-rtl-sdr/opensky`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fopensky) |
+| [`ais-catcher`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/ais-catcher) | AIS decoder (AIS-catcher), static musl binary on distroless | [![Build ais-catcher](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-ais-catcher.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-ais-catcher.yml) | [`wsh-rtl-sdr/ais-catcher`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fais-catcher) |
+| [`sdr-toolbox`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/sdr-toolbox) | Interactive debugging image for the edge SDR dongles | [![Build sdr-toolbox](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-sdr-toolbox.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-sdr-toolbox.yml) | [`wsh-rtl-sdr/sdr-toolbox`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fsdr-toolbox) |
+| [`gsm-tools`](https://github.com/hwinther/wsh-rtl-sdr/tree/main/images/gsm-tools) | GSM/SDR analysis tooling (developer tool, not deployed) | [![Build gsm-tools](https://img.shields.io/github/actions/workflow/status/hwinther/wsh-rtl-sdr/build-gsm-tools.yml?branch=main&label=build)](https://github.com/hwinther/wsh-rtl-sdr/actions/workflows/build-gsm-tools.yml) | [`wsh-rtl-sdr/gsm-tools`](https://github.com/hwinther/wsh-rtl-sdr/pkgs/container/wsh-rtl-sdr%2Fgsm-tools) |
+
 ## Table of contents
 
 - [wsh-rtl-sdr](#wsh-rtl-sdr)
+  - [Status](#status)
+  - [Container images](#container-images)
   - [Table of contents](#table-of-contents)
   - [NooElec NESDR v5 kit quick overview](#nooelec-nesdr-v5-kit-quick-overview)
     - [Comes with 3 antennas](#comes-with-3-antennas)
