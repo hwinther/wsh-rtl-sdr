@@ -71,7 +71,7 @@ jobs:
       actions: write
       security-events: write
       pull-requests: write
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@6b6810e17143f38ac9dc0f84d504e7ff08b1d2bf # v2.26.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
     with:
       container_image_name_postfix: ${{ matrix.image }}
       build_context: images/${{ matrix.image }}
@@ -136,7 +136,7 @@ jobs:
       # Signed in this job, so the artifact's cosign identity is release.yml@refs/tags/v<version>.
       # One directory per Flux Kustomization path (see deploy/README.md).
       - name: Render, validate, push and sign
-        uses: hwinther/reusable-workflows/.github/actions/manifests@1fa5882e8aa1048af78492baf016f5a7b310be11 # v2.29.0
+        uses: hwinther/reusable-workflows/.github/actions/manifests@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
         with:
           mode: push
           artifact: ghcr.io/hwinther/wsh-rtl-sdr/manifests

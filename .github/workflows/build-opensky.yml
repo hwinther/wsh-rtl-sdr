@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   opensky:
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@6b6810e17143f38ac9dc0f84d504e7ff08b1d2bf # v2.26.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@79d92560bd4f25499ba70ceaf1ee54027d891208 # v2.44.0
     with:
       container_image_name_postfix: opensky
       build_context: images/opensky
