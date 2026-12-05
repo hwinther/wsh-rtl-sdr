@@ -15,7 +15,7 @@
 # Updates: Dependabot bumps the static-server and alpine images. TAR1090_REF and TAR1090_DB_REF
 # are manual bumps (wiedehopf/tar1090 and wiedehopf/tar1090-db master).
 
-ARG TAR1090_REF=5d59b1ba2c5e30eb23f1161940367b7767f10ad5
+ARG TAR1090_REF=9e1b6a48dcb7c4104f3f967f808df45e8f53d44c
 ARG TAR1090_DB_REF=2ab834a65f2fbde9457823e88682cd46954b8bc1
 
 FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS html
