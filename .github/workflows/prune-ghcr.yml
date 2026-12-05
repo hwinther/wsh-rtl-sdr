@@ -31,7 +31,7 @@ permissions:
 
 jobs:
   prune:
-    uses: hwinther/reusable-workflows/.github/workflows/prune-ghcr.yml@6b6810e17143f38ac9dc0f84d504e7ff08b1d2bf # v2.26.0
+    uses: hwinther/reusable-workflows/.github/workflows/prune-ghcr.yml@959a31d22b4b8e07cadd86e99953277ace3c4d61 # v2.48.2
     with:
       # workflow_dispatch supplies inputs.dry_run; cron leaves it null and the
       # || false fallback makes scheduled runs actually prune.
