@@ -4,6 +4,8 @@
 # Directories are single-level wildcards, one per depth ('/', '/*', '/*/*'); directories without a
 # manifest are skipped. Cooldown: 7 days, 14 for GitHub Actions, so the synced workflows are updated
 # in wshno/devops (Renovate, 7 days) and synced before Dependabot here proposes the same bump.
+# hwinther/reusable-workflows is exempt: with a cooldown, the group targets the newest release older
+# than 14 days and moves refs that are already newer BACK to it.
 # Groups: a dependency goes to the FIRST group that matches; groups that match nothing are harmless.
 # Security updates go to one security-updates group per ecosystem; the other groups take version updates.
 # Commit messages and PR titles are Conventional Commits, chore(deps): / chore(deps-dev):, so the
@@ -21,6 +23,8 @@ updates:
       day: 'sunday'
     cooldown:
       default-days: 14
+      exclude:
+        - 'hwinther/reusable-workflows*'
     commit-message:
       prefix: 'chore'
       include: 'scope'
