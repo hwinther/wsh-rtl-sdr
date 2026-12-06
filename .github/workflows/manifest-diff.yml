@@ -10,12 +10,18 @@ name: 'Manifest diff'
 # `<out-path>=<deploy-dir>[,<component>]` per line; blank lines and # comments are ignored. A
 # repo's release and PR-preview workflows can publish from the same file (manifests action
 # renders_file), so the reviewed renders are the released ones.
+#
+# The renders only carry placeholder image tags, so the files each image is built from can be
+# listed in the repo's own .github/manifest-image-sources.txt (not synced, optional), one
+# `<image>=<path>[,<path>...]` per line. The report then shows their changes (the FROM per
+# Dockerfile stage plus a diff) and marks the workloads that run the image.
 
 on:
   pull_request:
     paths:
       - 'deploy/**'
       - '.github/manifest-renders.txt'
+      - '.github/manifest-image-sources.txt'
       - '.github/workflows/manifest-diff.yml'
 
 permissions:
@@ -38,8 +44,10 @@ jobs:
           persist-credentials: false
 
       - name: Render, validate and report
-        uses: hwinther/reusable-workflows/.github/actions/manifests@959a31d22b4b8e07cadd86e99953277ace3c4d61 # v2.48.2
+        uses: hwinther/reusable-workflows/.github/actions/manifests@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
         with:
           mode: diff
           # Read on the PR head and used for both sides; the action fails on a missing or empty file.
           renders_file: .github/manifest-renders.txt
+          # Optional: a missing file means no image sources.
+          image_sources_file: .github/manifest-image-sources.txt
