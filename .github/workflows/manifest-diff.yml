@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
 
       - name: Render, validate and report
-        uses: hwinther/reusable-workflows/.github/actions/manifests@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+        uses: hwinther/reusable-workflows/.github/actions/manifests@8c164cd34534ab631dfa3f37ca181be4dc28a0d7 # v2.49.1
         with:
           mode: diff
           # Read on the PR head and used for both sides; the action fails on a missing or empty file.

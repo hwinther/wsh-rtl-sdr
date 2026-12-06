@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   tar1090:
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@8c164cd34534ab631dfa3f37ca181be4dc28a0d7 # v2.49.1
     with:
       container_image_name_postfix: tar1090
       build_context: images/tar1090

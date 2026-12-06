@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   sdr-toolbox:
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@8c164cd34534ab631dfa3f37ca181be4dc28a0d7 # v2.49.1
     with:
       container_image_name_postfix: sdr-toolbox
       build_context: images/sdr-toolbox
