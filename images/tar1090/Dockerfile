@@ -18,7 +18,7 @@
 ARG TAR1090_REF=9e1b6a48dcb7c4104f3f967f808df45e8f53d44c
 ARG TAR1090_DB_REF=2ab834a65f2fbde9457823e88682cd46954b8bc1
 
-FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS html
+FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS html
 RUN apk add --no-cache bash coreutils sed
 ARG TAR1090_REF
 ARG TAR1090_DB_REF
@@ -37,7 +37,7 @@ RUN set -eu; \
     sed -i -e 's/id="webinterface_version">/\0'"($tar_version)/" index.html; \
     bash /src/tar1090/cachebust.sh /src/tar1090/cachebust.list "$out"
 
-FROM ghcr.io/wshno/static-server/server:0.1.0@sha256:9036422e3de9c774cc26a0f7ecf05e04bef2fea162653ec248691ee8c90abb94
+FROM ghcr.io/wshno/static-server/server:0.3.1@sha256:962a7947730df2986978d80a1b78fdff6df3be1f6b090b60af4d10e7dce0a95e
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
 COPY static-server.json /etc/static-server/config.json
 COPY --from=html /out/html /usr/share/tar1090/html
