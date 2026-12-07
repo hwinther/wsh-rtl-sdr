@@ -16,7 +16,7 @@
 # readsb follows upstream dev, where wiedehopf works and from which the community images build.
 # bump-sources.yml moves this to the newest dev commit at least 7 days old (Dependabot's cooldown),
 # one PR a week.
-ARG READSB_REF=88877b96dff8f82cf75a7759f67dccabc85edcfb
+ARG READSB_REF=a56e7979b9adbecff1a28954da7618c639ead2ac
 
 FROM --platform=$BUILDPLATFORM tonistiigi/xx:1.10.0@sha256:40fe21f44bb8cddf1eb1226db190d0a984118f62ee02a91b77d99448d28264a6 AS xx
 
