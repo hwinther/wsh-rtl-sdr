@@ -37,7 +37,7 @@ jobs:
       packages: read
       security-events: write
       pull-requests: write
-    uses: hwinther/reusable-workflows/.github/workflows/build-and-scan-docker.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+    uses: hwinther/reusable-workflows/.github/workflows/build-and-scan-docker.yml@1babde04fabf2db3c2976532d8d1ea47023298d5 # v2.50.0
     with:
       container_image_name_postfix: dump1090-exporter
       build_context: images/dump1090-exporter
@@ -56,7 +56,7 @@ jobs:
       actions: write
       security-events: write
       pull-requests: write
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@1babde04fabf2db3c2976532d8d1ea47023298d5 # v2.50.0
     with:
       container_image_name_postfix: dump1090-exporter
       build_context: images/dump1090-exporter
