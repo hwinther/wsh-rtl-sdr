@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   gsm-tools:
-    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@cbbc76a3f65c54c8855aa785c6aba0841d3ae23b # v2.49.0
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@949a74d8ab2d82d0263ad830913f7823f30e3f21 # v2.53.0
     with:
       container_image_name_postfix: gsm-tools
       build_context: images/gsm-tools
