@@ -132,7 +132,7 @@ RUN cmake -B build && \
 FROM build-gr-iridium AS final
 WORKDIR /srv
 RUN apt-get update && \
-    apt-get -y install termshark tshark tmux && \
+    apt-get -y install tshark tmux && \
     apt-get clean && \
     python3 -m venv venv3 && \
     source venv3/bin/activate && \

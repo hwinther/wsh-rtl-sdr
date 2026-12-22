@@ -16,10 +16,10 @@ if [ $? != 0 ]; then
     tmux send-keys -t $SESSION_NAME:0.0 "grgsm_livemon_headless -f $FREQ -g $GAIN -s $SAMPLE_RATE" C-m
     
     tmux split-window -h -t $SESSION_NAME:0
-    tmux send-keys -t $SESSION_NAME:0.1 "echo 'Starting Termshark to capture GSMTAP...'" C-m
+    tmux send-keys -t $SESSION_NAME:0.1 "echo 'Starting tshark to capture GSMTAP...'" C-m
     tmux send-keys -t $SESSION_NAME:0.1 "echo 'Waiting 3 seconds for grgsm_livemon to start...'" C-m
     tmux send-keys -t $SESSION_NAME:0.1 "sleep 3" C-m
-    tmux send-keys -t $SESSION_NAME:0.1 "termshark -f udp -Y gsmtap -i lo" C-m
+    tmux send-keys -t $SESSION_NAME:0.1 "tshark -f udp -Y gsmtap -i lo" C-m
     
     tmux select-layout -t $SESSION_NAME:0 even-horizontal
 fi
