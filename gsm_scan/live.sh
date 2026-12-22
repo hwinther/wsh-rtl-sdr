@@ -1,1 +1,1 @@
-termshark -i lo -f udp -Y gsmtap
+tshark -i lo -f udp -Y gsmtap
