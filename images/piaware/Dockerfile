@@ -16,7 +16,7 @@
 
 ARG PIAWARE_VERSION=v11.1
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS build
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends build-essential ca-certificates debhelper devscripts \
@@ -36,17 +36,12 @@ RUN ./sensible-build.sh trixie && \
     dpkg-buildpackage -b --no-sign && \
     mkdir -p /out && cp /src/piaware_*.deb /out/
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
 ENV DEBIAN_FRONTEND=noninteractive
 COPY --from=build /out/ /tmp/piaware/
-# TODO: drop the zlib1g pin once Dependabot moves debian:trixie-slim to a digest that ships
-# 1:1.3.dfsg+really1.3.1-1+deb13u1 (CVE-2026-76844, CVE-2026-85091). The newest digest still had the
-# vulnerable -1+b1, and the release's Grype gate fails on a high finding that has a fix. Pinned to the
-# exact version rather than `apt-get upgrade`, so the build stays defined by this file.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
-        /tmp/piaware/piaware_*.deb && \
+    apt-get install -y --no-install-recommends /tmp/piaware/piaware_*.deb && \
     rm -rf /var/lib/apt/lists/* /tmp/piaware && \
     install -d -o 65532 -g 65532 /var/cache/piaware /run/piaware
 

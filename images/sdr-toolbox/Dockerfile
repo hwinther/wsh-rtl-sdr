@@ -19,15 +19,10 @@
 FROM ghcr.io/hwinther/wsh-rtl-sdr/readsb:0.19.5@sha256:f83d2bbd70cc66aada8de30d21bf1ee891bb14a05591aea5e033145df831e891 AS readsb
 FROM ghcr.io/hwinther/wsh-rtl-sdr/ais-catcher:0.19.5@sha256:e1a287eae703c0742d148f5f2ee6591dab54862bedeebb7af0dce4d6a42f1950 AS ais-catcher
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
-# TODO: drop the zlib1g pin once Dependabot moves debian:trixie-slim to a digest that ships
-# 1:1.3.dfsg+really1.3.1-1+deb13u1 (CVE-2026-76844, CVE-2026-85091). The newest digest still had the
-# vulnerable -1+b1, and the release's Grype gate fails on a high finding that has a fix. Pinned to the
-# exact version rather than `apt-get upgrade`, so the build stays defined by this file.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
         rtl-sdr rtl-433 multimon-ng \
         hackrf airspy soapysdr-tools soapysdr-module-rtlsdr soapysdr-module-hackrf soapysdr-module-airspy \
         sox socat netcat-openbsd curl ca-certificates jq python3 python3-numpy \
