@@ -31,6 +31,7 @@ $Mode = [ordered]@{
   'opensky'      = 'wait'
   'adsb-mqtt'    = 'wait'
   'dump1090-exporter' = 'wait'
+  'sdr-mcp'      = 'wait'
   'gsm-tools'    = 'runonce'
 }
 

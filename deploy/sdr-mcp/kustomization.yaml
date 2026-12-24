@@ -1,0 +1,15 @@
+# sdr-mcp: MCP server for exploring the bands with its own dongle.
+#
+# Rendered into ghcr.io/hwinther/wsh-rtl-sdr/manifests:<version> as `sdr-mcp/manifests.yaml` by the `manifests` job
+# in .github/workflows/release.yml. The cluster repo (hwinther/proxmox) applies it with a Flux
+# Kustomization that sets the namespace (targetNamespace); see ../README.md for the contract.
+#
+# Never commit rendered output. Release pins every image to tag@digest; the tag here is only a
+# placeholder so `kubectl kustomize deploy/sdr-mcp` renders locally.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- sdr-mcp.yaml
+images:
+- name: ghcr.io/hwinther/wsh-rtl-sdr/sdr-mcp
+  newTag: 0.0.0-dev

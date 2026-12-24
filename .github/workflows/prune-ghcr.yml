@@ -37,7 +37,7 @@ jobs:
       # || false fallback makes scheduled runs actually prune.
       dry_run: ${{ inputs.dry_run || false }}
       # Filter discovery to GHCR packages under this repo: the images (ais-catcher, readsb,
-      # fr24, opensky, piaware, tar1090, adsb-mqtt, dump1090-exporter, gsm-tools) and the
+      # fr24, opensky, piaware, tar1090, adsb-mqtt, dump1090-exporter, sdr-mcp, gsm-tools) and the
       # retired ones still holding versions (sdr-base, sdr-build, dump1090-fa, adsbexchange),
       # all under wsh-rtl-sdr/.
       package_namespace_prefix: wsh-rtl-sdr/

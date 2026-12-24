@@ -14,6 +14,8 @@
 #     RTL-SDR; its web server still comes up, which ais-catcher-probe checks.
 #   - dump1090-exporter and adsb-mqtt read the hub's JSON directory; adsb-mqtt publishes to a
 #     throwaway mosquitto.
+#   - sdr-mcp starts with no dongle; its probe runs the unit tests (stand-in rtl_* programs), then
+#     an MCP client against the server.
 #   - gsm-tools is build-only: assert key SDR binaries resolve on PATH.
 #
 # Each service is gated behind a profile equal to its image name. readsb
@@ -324,6 +326,38 @@ services:
       - source: opensky-conf
         target: /etc/openskyd/conf.d/10-opensky.conf
     profiles: [opensky]
+
+  # --- MCP server: no dongle, so the probe checks auth, the tool list and the no-dongle error
+  sdr-mcp:
+    build:
+      context: ./images/sdr-mcp
+    image: wsh-rtl-sdr-smoketest/sdr-mcp
+    networks: [sdrtest]
+    environment: &sdr-mcp-env
+      SDR_MCP_TOKEN: smoke-test-token-that-is-not-a-secret
+    read_only: true
+    tmpfs:
+      - /tmp
+    profiles: [sdr-mcp]
+
+  # Pass condition for sdr-mcp. Unit tests first: if one fails, the container exits and `up --wait`
+  # fails.
+  sdr-mcp-probe:
+    build:
+      context: ./images/sdr-mcp
+      target: test
+    image: wsh-rtl-sdr-smoketest/sdr-mcp-test
+    networks: [sdrtest]
+    environment:
+      <<: *sdr-mcp-env
+      SDR_MCP_URL: http://sdr-mcp:8080/mcp
+    command: ["sh", "-c", "python3 -m unittest discover -s /srv/tests && exec sleep infinity"]
+    healthcheck:
+      test: ["CMD", "python3", "/srv/tests/probe.py"]
+      interval: 5s
+      timeout: 15s
+      retries: 24
+    profiles: [sdr-mcp]
 
   # --- Interactive image: build + binary-exists check, no daemon ----------
   gsm-tools:

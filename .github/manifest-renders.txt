@@ -6,4 +6,5 @@
 # optional kustomize Component under deploy-dir. Blank lines and # comments are ignored.
 adsb/manifests.yaml=deploy/adsb
 ais-catcher/manifests.yaml=deploy/ais-catcher
+sdr-mcp/manifests.yaml=deploy/sdr-mcp
 sdr-debug/manifests.yaml=deploy/sdr-debug

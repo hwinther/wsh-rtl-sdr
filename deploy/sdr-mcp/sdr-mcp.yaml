@@ -1,0 +1,115 @@
+# Runs on the Raspberry Pi labelled edge-sdr/explore-antenna=true, with a dongle of its own
+# (sdr.wsh.no/rtlsdr-explore from the device plugin), so it never takes one from a decoder.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sdr-mcp
+  labels:
+    app.kubernetes.io/name: sdr-mcp
+spec:
+  replicas: 1
+  # The old pod must release the dongle before the new one can start.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sdr-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sdr-mcp
+    spec:
+      automountServiceAccountToken: false
+      tolerations:
+      - key: node-type
+        operator: Equal
+        value: edge-sdr
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: role
+                operator: In
+                values:
+                - sdr-edge
+              - key: edge-sdr/explore-antenna
+                operator: In
+                values:
+                - "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: sdr-mcp
+        image: ghcr.io/hwinther/wsh-rtl-sdr/sdr-mcp
+        imagePullPolicy: IfNotPresent
+        env:
+        # Not optional: the server refuses to start without a token.
+        - name: SDR_MCP_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: sdr-mcp-secret
+              key: SDR_MCP_TOKEN
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        # /healthz needs no token and does not touch the dongle.
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 6
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        # IQ captures, deleted after each analysis: at most ~40 MB.
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: "2"
+            memory: 512Mi
+            sdr.wsh.no/rtlsdr-explore: 1
+      volumes:
+      - name: tmp
+        emptyDir:
+          medium: Memory
+          sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sdr-mcp
+  labels:
+    app.kubernetes.io/name: sdr-mcp
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8080
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    app.kubernetes.io/name: sdr-mcp

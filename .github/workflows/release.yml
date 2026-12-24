@@ -1,6 +1,6 @@
 name: Publish release
 
-# One release = the nine edge images built at a v* tag, then ONE signed manifest artifact
+# One release = the ten edge images built at a v* tag, then ONE signed manifest artifact
 # (ghcr.io/hwinther/wsh-rtl-sdr/manifests:<version>) that pins all of them to tag@digest. The
 # manifests job `needs` every build, so the cluster (Flux OCIRepository in hwinther/proxmox) never
 # sees an artifact that references an image that failed or isn't pushed yet.
@@ -61,6 +61,7 @@ jobs:
           - opensky
           - piaware
           - readsb
+          - sdr-mcp
           - sdr-toolbox
           - tar1090
     permissions:
@@ -104,7 +105,7 @@ jobs:
         env:
           REF_NAME: ${{ github.ref_name }}
           BUILD_VERSION: ${{ needs.build.outputs.version }}
-          IMAGES: adsb-mqtt ais-catcher dump1090-exporter fr24 opensky piaware readsb sdr-toolbox tar1090
+          IMAGES: adsb-mqtt ais-catcher dump1090-exporter fr24 opensky piaware readsb sdr-mcp sdr-toolbox tar1090
         run: |
           set -euo pipefail
           version="${REF_NAME#v}"
