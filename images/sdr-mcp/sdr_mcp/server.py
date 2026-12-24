@@ -108,6 +108,10 @@ async def scan_spectrum(
 
     A range wider than about 2 MHz is swept in hops, so a short burst can be missed while the tuner
     is elsewhere: use a narrow range or a long duration for bursty bands.
+
+    likely_interference marks spikes far narrower than any normal signal in that band (FM, DAB, TV,
+    mobile), usually from nearby electronics; they are listed last. It is never set in bands where
+    real signals are narrow, so false there does not mean the signal is real.
     """
     if stop_mhz - start_mhz < 0.1:
         raise ToolError("stop_mhz must be at least 0.1 MHz above start_mhz. Use analyze_signal for narrower views.")
@@ -216,7 +220,7 @@ async def decode_ism(
     rate = "1024k" if freq_mhz > 800 else "250k"
     out, _ = await _run(
         "rtl_433",
-        ["-f", f"{freq_mhz * 1e6:.0f}", "-s", rate, "-T", str(duration_s), "-F", "json", "-M", "level", *_gain(gain_db)],
+        ["-f", f"{freq_mhz * 1e6:.0f}", "-s", rate, "-T", str(duration_s), "-F", "json", "-M", "level", "-C", "si", *_gain(gain_db)],
         duration_s + 30,
     )
     seen: Counter[str] = Counter()
