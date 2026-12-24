@@ -8,6 +8,9 @@ metadata:
     app.kubernetes.io/name: sdr-mcp
 spec:
   replicas: 1
+  # The first pull of a new image took 10 minutes on the Pi: at the default 600 s the Deployment is
+  # reported as failed, and Flux with it.
+  progressDeadlineSeconds: 1200
   # The old pod must release the dongle before the new one can start.
   strategy:
     type: Recreate

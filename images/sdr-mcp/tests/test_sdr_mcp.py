@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import shutil
 import stat
 import tempfile
 import unittest
@@ -72,6 +73,18 @@ class Scan(unittest.TestCase):
         rng = np.random.default_rng(3)
         rows = 10 * np.log10(rng.exponential(size=(10, 2000)))
         self.assertEqual(dsp.find_signals(dsp.Scan(np.arange(2000) * 1e4, rows), 8, 10), [])
+
+    def test_thin_spikes_are_interference_only_where_signals_are_wide(self):
+        def scan(start_hz):
+            rows = np.random.default_rng(5).normal(-30, 0.3, (5, 1000))
+            rows[:, 200] = 0  # strong, but one 10 kHz bin
+            rows[:, 700:715] = -15  # 150 kHz wide
+            return dsp.find_signals(dsp.Scan(start_hz + np.arange(1000) * 1e4, rows), 8, 10)
+
+        wide, spike = scan(90e6)  # FM: the spike is stronger and lower, but listed last
+        self.assertEqual((wide["likely_interference"], spike["likely_interference"]), (False, True))
+        self.assertAlmostEqual(spike["center_mhz"], 92.0, places=2)
+        self.assertFalse(any(s["likely_interference"] for s in scan(120e6)))  # airband
 
     def test_empty_output(self):
         with self.assertRaises(ValueError):
@@ -145,6 +158,15 @@ class Tools(unittest.IsolatedAsyncioTestCase):
                   "print('noise')\nfor t in (1, 2): print('{\"model\": \"X\", \"id\": 7, \"temperature_C\": %d}' % t)")
         result = json.loads(await server.decode_ism(duration_s=5))
         self.assertEqual(result["devices"], [{"messages": 2, "latest": {"model": "X", "id": 7, "temperature_C": 2}}])
+
+    async def test_decode_converts_to_metric(self):
+        # The real rtl_433, decoding a Bresser frame (which is sent in Fahrenheit).
+        real = shutil.which("rtl_433")
+        fake_tool(self.dir, "rtl_433",
+                  "import os\nkeep = sys.argv[sys.argv.index('-F'):]\n"
+                  f"os.execv({real!r}, ['rtl_433', '-y', '/'.join(['{{40}}4beacfe8ef'] * 4), *keep])")
+        device, = json.loads(await server.decode_ism(duration_s=5))["devices"]
+        self.assertAlmostEqual(device["latest"]["temperature_C"], 6.0, places=1)
 
     async def test_missing_dongle_is_a_clear_error(self):
         fake_tool(self.dir, "rtl_test", "sys.stderr.write('No supported devices found.\\n'); sys.exit(1)")

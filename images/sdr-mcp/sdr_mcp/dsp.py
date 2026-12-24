@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .bands import lookup
+from .bands import find
 
 
 @dataclass
@@ -91,19 +91,24 @@ def find_signals(scan: Scan, threshold_db: float, limit: int) -> list[dict]:
         top = lo + int(np.argmax(peak[lo : hi + 1]))
         active = (scan.sweeps[:, lo : hi + 1] > floor[lo : hi + 1] + threshold_db).any(axis=1)
         centre = (scan.freqs[lo] + scan.freqs[hi]) / 2
+        width_khz = (scan.freqs[hi] - scan.freqs[lo] + step) / 1e3
+        band = find(centre / 1e6)
         signals.append(
             {
                 "center_mhz": round(centre / 1e6, 5),
                 "strongest_mhz": round(scan.freqs[top] / 1e6, 5),
-                "width_khz": round((scan.freqs[hi] - scan.freqs[lo] + step) / 1e3, 2),
+                "width_khz": round(width_khz, 2),
                 "peak_db": round(float(peak[top]), 1),
                 "above_floor_db": round(float(peak[top] - floor[top]), 1),
                 "seen_in_sweeps_pct": round(100 * float(active.mean())),
-                "band": lookup(centre / 1e6),
+                "band": band.name if band else None,
+                # A thin spike where every real signal is wide. A quarter of the width leaves room
+                # for weak signals, of which only the top clears the threshold.
+                "likely_interference": bool(band and width_khz < band.signal_khz / 4),
             }
         )
-    signals.sort(key=lambda s: -s["above_floor_db"])
-    return sorted(signals[:limit], key=lambda s: s["center_mhz"])
+    signals.sort(key=lambda s: (s["likely_interference"], -s["above_floor_db"]))
+    return sorted(signals[:limit], key=lambda s: (s["likely_interference"], s["center_mhz"]))
 
 
 @dataclass

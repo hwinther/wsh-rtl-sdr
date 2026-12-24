@@ -14,7 +14,11 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir --no-deps --only-binary :all: --target /opt/deps -r /tmp/requirements.txt \
-    && PYTHONPATH=/opt/deps python3 -m pip check
+    && PYTHONPATH=/opt/deps python3 -m pip check \
+    # The packages' own tests, type stubs and headers: ~17 MB that a Pi would write to its SD card.
+    # The .pyc files stay, since compiling at every start is slow there.
+    && find /opt/deps -type d -name tests -prune -exec rm -r {} + \
+    && find /opt/deps -type f \( -name '*.pyi' -o -name '*.h' -o -name '*.a' \) -delete
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS app
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
