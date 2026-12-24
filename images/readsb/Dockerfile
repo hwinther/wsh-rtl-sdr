@@ -20,7 +20,7 @@ ARG READSB_REF=88877b96dff8f82cf75a7759f67dccabc85edcfb
 
 FROM --platform=$BUILDPLATFORM tonistiigi/xx:1.10.0@sha256:40fe21f44bb8cddf1eb1226db190d0a984118f62ee02a91b77d99448d28264a6 AS xx
 
-FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS build
 COPY --from=xx / /
 RUN apk add --no-cache clang lld make git pkgconf
 ARG TARGETPLATFORM
