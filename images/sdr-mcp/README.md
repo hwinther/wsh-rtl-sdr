@@ -12,7 +12,9 @@ one RTL-SDR dongle (24-1766 MHz, receive only). Streamable HTTP on `:8080/mcp`, 
 | `decode_ism` | 433/868 MHz sensors (`rtl_433`), grouped per device |
 
 It does not demodulate voice or decode pagers, TETRA or GSM. One operation runs at a time; a second
-call gets a "busy" error.
+call gets a "busy" error. Cancelling a call in the client stops it and frees the dongle at once. A
+client that only loses its connection does not cancel (as MCP specifies): the call then runs until it
+is done, a few minutes at most.
 
 | Variable | Default | |
 |---|---|---|

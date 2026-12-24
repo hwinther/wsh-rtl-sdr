@@ -268,4 +268,7 @@ def create_app(token: str) -> BearerAuth:
     # Host checking protects unauthenticated localhost servers from DNS rebinding. Every request
     # here needs the token, which a rebinding page does not have.
     security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
-    return BearerAuth(mcp.streamable_http_app(stateless_http=True, transport_security=security, host="0.0.0.0"), token)
+    # Sessions, not stateless: a cancel notification is a request of its own, and only a session ties
+    # it to the running call, so that cancelling a scan frees the dongle.
+    app = mcp.streamable_http_app(stateless_http=False, transport_security=security, host="0.0.0.0")
+    return BearerAuth(app, token)

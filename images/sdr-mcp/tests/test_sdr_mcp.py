@@ -8,7 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import httpx2
 import numpy as np
+import uvicorn
 
 from sdr_mcp import dsp, server
 from sdr_mcp.bands import BANDS, lookup
@@ -161,6 +163,45 @@ class Tools(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError):
             await task
         self.assertEqual((await radio.run("quick", [], 5))[0], b"ok\n")
+
+    async def test_cancel_notification_over_http_releases_the_dongle(self):
+        # Plain HTTP instead of the SDK's client: that one also closes the connection on cancel,
+        # which hides a server that ignores the notification.
+        fake_tool(self.dir, "rtl_power", "time.sleep(60)")
+        token = "t" * 32
+        http_server = uvicorn.Server(uvicorn.Config(server.create_app(token), port=0, log_level="error"))
+        serving = asyncio.create_task(http_server.serve())
+        async with asyncio.timeout(20):
+            while not http_server.started:
+                await asyncio.sleep(0.05)
+            url = "http://127.0.0.1:%d/mcp" % http_server.servers[0].sockets[0].getsockname()[1]
+            headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream",
+                       "MCP-Protocol-Version": "2025-06-18"}
+            async with httpx2.AsyncClient(headers=headers, timeout=30) as http:
+
+                async def send(method, params=None, **extra):
+                    body = {"jsonrpc": "2.0", "method": method, "params": params or {}, **extra}
+                    return await http.post(url, json=body)
+
+                hello = await send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                                  "clientInfo": {"name": "test", "version": "1"}}, id=1)
+                if session := hello.headers.get("mcp-session-id"):
+                    http.headers["mcp-session-id"] = session
+                await send("notifications/initialized")
+                scan = {"name": "scan_spectrum", "arguments": {"start_mhz": 100, "stop_mhz": 101}}
+                call = asyncio.create_task(send("tools/call", scan, id=2))
+                while not server.radio.busy:
+                    await asyncio.sleep(0.05)
+                await send("notifications/cancelled", {"requestId": 2})
+                for _ in range(60):
+                    if not server.radio.busy:
+                        break
+                    await asyncio.sleep(0.05)
+                released = not server.radio.busy
+                call.cancel()
+            http_server.should_exit = True
+            await serving
+        self.assertTrue(released, "the scan kept running after the cancel notification")
 
     async def test_timeout(self):
         fake_tool(self.dir, "slow", "time.sleep(60)")
