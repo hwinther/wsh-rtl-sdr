@@ -16,8 +16,8 @@
 #
 # Updates: Dependabot bumps the debian, readsb and ais-catcher digests.
 
-FROM ghcr.io/hwinther/wsh-rtl-sdr/readsb:0.19.6@sha256:3a9cf16c587f598a88658a6b612f8e907d8ea243f09370a41d1361ce0eded9fc AS readsb
-FROM ghcr.io/hwinther/wsh-rtl-sdr/ais-catcher:0.19.6@sha256:d896e8e308d532e6c24535b4ce75b7b8343c0bdf1b62565a5c72c33340e359cc AS ais-catcher
+FROM ghcr.io/hwinther/wsh-rtl-sdr/readsb:0.20.1@sha256:41e5d428817810c75369ac74adcb84149d9b7fd2fc16b2e1cd779b4cae64d1e0 AS readsb
+FROM ghcr.io/hwinther/wsh-rtl-sdr/ais-catcher:0.20.1@sha256:d7cf720a2b7b0415f264c4dccea64a05cd299301d0595c9bf17d74a788625995 AS ais-catcher
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
