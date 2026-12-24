@@ -1,0 +1,64 @@
+name: Build sdr-mcp container image
+
+# MCP server for exploring the bands with one dongle (images/sdr-mcp/README.md).
+# Uses the shared reusable docker-container workflow so the image gets the SLSA provenance the
+# cluster's supply-chain policies require.
+
+on:
+  workflow_dispatch:
+    inputs:
+      grype_fail_build:
+        description: "Fail the build if Grype finds vulnerabilities"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "images/sdr-mcp/**"
+  # Build and Grype-scan on the PR, no push: the report lands on the PR before anything is published.
+  pull_request:
+    branches: [main]
+    paths:
+      - "images/sdr-mcp/**"
+      - ".github/workflows/build-sdr-mcp.yml"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pr:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+      pull-requests: write
+    uses: hwinther/reusable-workflows/.github/workflows/build-and-scan-docker.yml@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
+    with:
+      container_image_name_postfix: sdr-mcp
+      build_context: images/sdr-mcp
+      dockerfile: images/sdr-mcp/Dockerfile
+      # Nothing downstream consumes the loaded image or supply-chain files on a PR.
+      generate_supply_chain_artifacts: false
+      release_asset_upload_enabled: false
+
+  sdr-mcp:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      actions: write
+      security-events: write
+      pull-requests: write
+    uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
+    with:
+      container_image_name_postfix: sdr-mcp
+      build_context: images/sdr-mcp
+      dockerfile: images/sdr-mcp/Dockerfile
+      platforms: linux/amd64,linux/arm64
+      grype_fail_build: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.grype_fail_build == 'false' && 'never' || 'auto' }}
