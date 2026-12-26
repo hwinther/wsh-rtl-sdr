@@ -5,7 +5,10 @@ import json
 import os
 import shutil
 import stat
+import struct
+import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -13,7 +16,7 @@ import httpx2
 import numpy as np
 import uvicorn
 
-from sdr_mcp import dsp, server
+from sdr_mcp import dsp, gsm, server
 from sdr_mcp.bands import BANDS, lookup
 from sdr_mcp.radio import Radio, RadioError
 
@@ -127,6 +130,59 @@ class Analyze(unittest.TestCase):
             self.analyze(noise(1000), 200e3)
 
 
+class Gsm(unittest.TestCase):
+    # What tshark -T json gives for a paging request with an IMSI, a system information block
+    # with the cell identity, and an SMS.
+    TSHARK_JSON = json.dumps({"entry": [
+        {"layers": {
+            "frame": {"frame.number": "1"},
+            "gsmtap": {"gsmtap.type": "3", "gsmtap.arfcn": "14", "gsmtap.signal_dbm": "-69"},
+            "gsm_a.ccch": {
+                "gsm_a.ccch.page_type": "Extension for paging additional MS",
+                "gsm_a.ccch.e212.imsi": "242011234567890",
+                "gsm_a.ccch.tmsi": "001a2b3c"}}},
+        {"layers": {
+            "gsmtap": {"gsmtap.type": "2", "gsmtap.arfcn": "14"},
+            "gsm_a.ccch": {
+                "gsm_a.ccch.gsm_a_bssmap_cell_ci": "0x0234",
+                "gsm_a.ccch.gsm_a_lac": "0x1f0a",
+                "gsm_a.ccch.mcc": "242",
+                "gsm_a.ccch.mnc": "01"}}},
+        {"layers": {
+            "gsmtap": {"gsmtap.type": "4", "gsmtap.arfcn": "70"},
+            "gsm_sms": {"gsm_sms.tp_oa": "+4712345678", "gsm_sms.sms_text": "Hi"}}},
+    ]})
+
+    def test_summarize_extracts_cells_identities_and_sms(self):
+        result = gsm.summarize(self.TSHARK_JSON, 935.4, 60, 3)
+        self.assertEqual(result["datagrams"], 3)
+        self.assertEqual(result["channels"], {"BCCH": 1, "CCCH": 1, "SD/TCCH": 1})
+        self.assertEqual(result["cells"], [
+            {"arfcn": "14", "lac": "0x1f0a", "ci": "0x0234", "mcc": "242", "mnc": "01"}])
+        self.assertEqual(result["identities"], [
+            {"imsi": "242011234567890", "tmsi": "001a2b3c"}])
+        self.assertEqual(result["sms"], [{"from": "+4712345678", "text": "Hi"}])
+
+    def test_summarize_survives_garbage(self):
+        self.assertEqual(gsm.summarize("not json", 935.4, 5, 0)["datagrams"], 0)
+        self.assertIn("note", gsm.summarize(self.TSHARK_JSON, 935.4, 5, 0))
+
+    def test_pcap_is_decoded_as_gsmtap(self):
+        if not shutil.which("tshark"):
+            self.skipTest("tshark not installed")
+        # gsmtap header (version 1, type CCCH, ARFCN 14) plus enough payload to look like one.
+        payload = struct.pack("<BHIIHIBbb", 0x23, 14, 0, 0, 1024, 0, 0, -69, -100) + bytes(range(60))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "capture.pcap"
+            path.write_bytes(gsm.write_pcap([(time.time(), payload)]))
+            out = subprocess.run(
+                ["tshark", "-r", str(path), "-T", "json", "-q"],
+                capture_output=True, timeout=60,
+            ).stdout.decode(errors="replace")
+        self.assertIn("gsmtap", out)
+        self.assertIn('"gsmtap.arfcn": "14"', out)
+
+
 class Tools(unittest.IsolatedAsyncioTestCase):
     """The tools end to end, with stand-ins for the rtl-sdr programs."""
 
@@ -167,6 +223,27 @@ class Tools(unittest.IsolatedAsyncioTestCase):
                   f"os.execv({real!r}, ['rtl_433', '-y', '/'.join(['{{40}}4beacfe8ef'] * 4), *keep])")
         device, = json.loads(await server.decode_ism(duration_s=5))["devices"]
         self.assertAlmostEqual(device["latest"]["temperature_C"], 6.0, places=1)
+
+    async def test_decode_gsm_collects_and_decodes(self):
+        fake_tool(self.dir, "grgsm_livemon_headless",
+                  "import socket, sys, time\n"
+                  "port = int(sys.argv[sys.argv.index('--collectorport') + 1])\n"
+                  "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n"
+                  "for _ in range(3): s.sendto(b'\\x23' + bytes(range(19)) + bytes(range(60)), ('127.0.0.1', port))\n"
+                  "time.sleep(30)")
+        fake_tool(self.dir, "tshark", f"print({Gsm.TSHARK_JSON!r})")
+        result = json.loads(await server.decode_gsm(935.4, duration_s=5))
+        self.assertEqual(result["datagrams"], 3)
+        self.assertEqual(result["identities"][0]["imsi"], "242011234567890")
+        self.assertEqual(result["cells"][0]["mcc"], "242")
+        self.assertEqual(result["sms"][0]["text"], "Hi")
+
+    async def test_decode_gsm_reports_a_dead_receiver(self):
+        fake_tool(self.dir, "grgsm_livemon_headless",
+                  "sys.stderr.write('Unable to find any supported SDR devices\\n'); sys.exit(1)")
+        fake_tool(self.dir, "tshark", "print('{}')")
+        with self.assertRaisesRegex(Exception, "exited with 1"):
+            await server.decode_gsm(935.4, duration_s=5)
 
     async def test_missing_dongle_is_a_clear_error(self):
         fake_tool(self.dir, "rtl_test", "sys.stderr.write('No supported devices found.\\n'); sys.exit(1)")

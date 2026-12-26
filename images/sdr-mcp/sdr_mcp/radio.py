@@ -24,8 +24,9 @@ class Radio:
         return f"{name}, running for {time.monotonic() - started:.0f} s"
 
     @contextlib.contextmanager
-    def _claim(self, name: str):
+    def claim(self, name: str):
         # A dongle has one user at a time. Fail fast instead of queueing: the client can retry.
+        # Public so tools that run several processes of their own (grgsm + tshark) can hold it too.
         if self._job is not None:
             raise RadioError(f"The dongle is busy ({self.busy}). Try again when it has finished.")
         self._job = (name, time.monotonic())
@@ -45,7 +46,7 @@ class Radio:
 
     async def run(self, tool: str, args: list[str], timeout: float) -> tuple[bytes, str]:
         """Run one tool to completion and return (stdout, stderr)."""
-        with self._claim(tool):
+        with self.claim(tool):
             proc = await asyncio.create_subprocess_exec(
                 tool,
                 *self._device_args(tool),
@@ -61,7 +62,7 @@ class Radio:
             finally:
                 # Also on client cancellation: never leave a process holding the dongle.
                 if proc.returncode is None:
-                    await asyncio.shield(self._stop(proc))
+                    await asyncio.shield(self.stop(proc))
         stderr = err.decode(errors="replace")
         for marker in ("No supported devices found", "No matching devices found", "usb_open error",
                        "usb_claim_interface error", "Failed to open rtlsdr device"):
@@ -72,7 +73,7 @@ class Radio:
         return out, stderr
 
     @staticmethod
-    async def _stop(proc: asyncio.subprocess.Process) -> None:
+    async def stop(proc: asyncio.subprocess.Process) -> None:
         with contextlib.suppress(ProcessLookupError):
             proc.terminate()
         try:
