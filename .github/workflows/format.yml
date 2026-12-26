@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   format:
-    uses: hwinther/reusable-workflows/.github/workflows/format-and-create-pr.yml@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
+    uses: hwinther/reusable-workflows/.github/workflows/format-and-create-pr.yml@b20bce796228e47553df24b095b149fd8d53e7b9 # v2.55.0
     permissions:
       contents: write
       pull-requests: write
