@@ -297,13 +297,14 @@ async def decode_gsm(
                 stderr=asyncio.subprocess.PIPE,
             )
             datagrams: list[tuple[float, bytes]] = []
-            died_early = False
             deadline = time.monotonic() + duration_s
             try:
                 while time.monotonic() < deadline:
+                    # The loop body never awaits by itself, so yield once per round to let the
+                    # event loop reap a child that exited (returncode stays None until then).
+                    await asyncio.sleep(0)
                     if receiver.returncode is not None:
-                        died_early = True  # died at startup (no device, bad arguments): report below
-                        break
+                        break  # died at startup (no device, bad arguments): report below
                     sock.settimeout(min(2.0, max(0.1, deadline - time.monotonic())))
                     try:
                         payload, _ = sock.recvfrom(2048)
@@ -311,6 +312,10 @@ async def decode_gsm(
                         continue
                     datagrams.append((time.time(), payload))
             finally:
+                # Distinguish "exited on its own" from "we stopped it after the full duration":
+                # look at the exit code before stopping, and give the child watcher a moment.
+                await asyncio.sleep(0.1)
+                died_early = receiver.returncode is not None
                 await radio.stop(receiver)
                 stderr = (await receiver.stderr.read()).decode(errors="replace") if receiver.stderr else ""
         finally:

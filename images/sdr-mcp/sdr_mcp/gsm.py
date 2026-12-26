@@ -121,7 +121,8 @@ def summarize(tshark_json: str, freq_mhz: float, seconds: int, datagrams: int) -
         "datagrams": datagrams,
         "decoded_packets": len(entries),
         "channels": dict(channels.most_common()),
-        "cells": list(cells.values())[:10],
+        # Only carriers we actually learned something about, not every ARFCN seen.
+        "cells": [cell for cell in cells.values() if len(cell) > 1][:10],
         "identities": list(identities.values())[:50],
         "sms": sms,
     }

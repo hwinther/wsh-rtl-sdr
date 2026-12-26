@@ -218,6 +218,8 @@ class Tools(unittest.IsolatedAsyncioTestCase):
     async def test_decode_converts_to_metric(self):
         # The real rtl_433, decoding a Bresser frame (which is sent in Fahrenheit).
         real = shutil.which("rtl_433")
+        if not real:
+            self.skipTest("rtl_433 not installed")
         fake_tool(self.dir, "rtl_433",
                   "import os\nkeep = sys.argv[sys.argv.index('-F'):]\n"
                   f"os.execv({real!r}, ['rtl_433', '-y', '/'.join(['{{40}}4beacfe8ef'] * 4), *keep])")
