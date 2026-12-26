@@ -10,8 +10,9 @@ one RTL-SDR dongle (24-1766 MHz, receive only). Streamable HTTP on `:8080/mcp`, 
 | `scan_spectrum` | Sweep a range (`rtl_power`): list of signals plus a spectrum/waterfall image |
 | `analyze_signal` | One frequency without hopping (`rtl_sdr`): bandwidth, bursts, envelope, image |
 | `decode_ism` | 433/868 MHz sensors (`rtl_433`), grouped per device |
+| `decode_gsm` | GSM 900 downlink (`gr-gsm` + `tshark`): cells (MCC/MNC/LAC/CI), IMSI/TMSI, SMS text |
 
-It does not demodulate voice or decode pagers, TETRA or GSM. One operation runs at a time; a second
+It does not demodulate voice or decode pagers or TETRA. One operation runs at a time; a second
 call gets a "busy" error. Cancelling a call in the client stops it and frees the dongle at once. A
 client that only loses its connection does not cancel (as MCP specifies): the call then runs until it
 is done, a few minutes at most.
