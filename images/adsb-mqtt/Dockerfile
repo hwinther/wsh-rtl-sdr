@@ -9,7 +9,7 @@
 # and requirements.txt (pip); either change rebuilds the image on merge. The free tier only publishes
 # `latest`, so the Python minor can move with a digest bump; paho-mqtt is pure Python.
 
-FROM cgr.dev/chainguard/python:latest-dev@sha256:d810424026be55b9c07a3fa366a0910c3c2d27a90e8c81b4cd1f64c80b8d037d AS deps
+FROM cgr.dev/chainguard/python:latest-dev@sha256:5d13bf641363d42f0427273db2ee330ed8c6a1137bc2b838d8fd487475013e74 AS deps
 # The -dev image runs as nonroot (65532); root is only needed to write /opt/deps.
 USER root
 COPY requirements.txt /tmp/requirements.txt
