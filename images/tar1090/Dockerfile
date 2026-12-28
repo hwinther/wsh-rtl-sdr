@@ -37,7 +37,7 @@ RUN set -eu; \
     sed -i -e 's/id="webinterface_version">/\0'"($tar_version)/" index.html; \
     bash /src/tar1090/cachebust.sh /src/tar1090/cachebust.list "$out"
 
-FROM ghcr.io/wshno/static-server/server:0.3.2@sha256:f87b290daa1c2e0af2c91a631da24608252d302a0be8bc5b40dc854958c7d54a
+FROM ghcr.io/wshno/static-server/server:0.4.1@sha256:fb2f9072acd777d0d69f9b121572ac8aa400da4b7a4ece158fffe2e17dd80415
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
 COPY static-server.json /etc/static-server/config.json
 COPY --from=html /out/html /usr/share/tar1090/html
