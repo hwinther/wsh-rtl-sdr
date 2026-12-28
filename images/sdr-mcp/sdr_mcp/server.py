@@ -4,7 +4,9 @@ import asyncio
 import hmac
 import json
 import math
+import socket
 import tempfile
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -17,7 +19,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.responses import JSONResponse, PlainTextResponse
 
-from . import dsp
+from . import dsp, gsm
 from .bands import BANDS, lookup
 from .radio import Radio, RadioError
 from .render import render
@@ -31,7 +33,8 @@ INSTRUCTIONS = """\
 Explore the radio spectrum with one RTL-SDR receiver (24-1766 MHz, receive only) in Norway.
 
 Work from wide to narrow: scan_spectrum over a band, then analyze_signal on something interesting,
-then decode_ism if it looks like a 433/868 MHz sensor. list_bands says what to expect where.
+then decode_ism if it looks like a 433/868 MHz sensor, or decode_gsm if it is a 200 kHz bursty
+carrier around 935-960 MHz (GSM900 downlink) or 921-925 MHz (GSM-R). list_bands says what to expect.
 
 - One operation at a time; a second call fails while the dongle is busy.
 - Levels are relative dB, not dBm. Compare levels only between runs with the same fixed gain_db.
@@ -245,6 +248,96 @@ async def decode_ism(
         },
         indent=1,
     )
+
+
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
+async def decode_gsm(
+    freq_mhz: Annotated[
+        Mhz,
+        Field(description="Downlink carrier centre in 200 kHz steps, e.g. 935.4 (GSM900: 935.2-959.8) "
+                          "or 921.4-924.8 (GSM-R). Find the carrier with analyze_signal first."),
+    ],
+    duration_s: Annotated[
+        int, Field(ge=5, le=300, description="Longer catches more phones; an idle cell says little."),
+    ] = 60,
+    gain_db: Annotated[
+        int | None, Field(ge=0, le=50, description="Tuner gain in dB. Omit for gr-gsm's default of 30."),
+    ] = None,
+) -> str:
+    """Decode one GSM 900 downlink carrier with gr-gsm and tshark: cells (MCC/MNC/LAC/CI),
+    IMSI/TMSI from paging and identity messages, and SMS text.
+
+    Passive, downlink only. Broadcast and CCCH are unencrypted; dedicated-channel payloads
+    (SDCCH/TCH/SACCH) are A5-scrambled without the subscriber key. No voice.
+    """
+    # grgsm_livemon_headless demodulates the carrier and sends gsmtap frames as UDP datagrams to
+    # the collector. Its own control server binds 127.0.0.1:4729, so collect on another port.
+    with radio.claim("grgsm_livemon_headless"):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sock.bind(("127.0.0.1", gsm.COLLECTOR_PORT))
+            args = [
+                "grgsm_livemon_headless",
+                "--collector", "127.0.0.1",
+                "--collectorport", str(gsm.COLLECTOR_PORT),
+                "-f", f"{freq_mhz}M",
+                "-s", "2400k",
+                "-T", str(duration_s + 5),  # rec_len in seconds: the receiver stops by itself
+            ]
+            if radio.serial:
+                args += ["--args", f"rtlsdr={radio.serial}"]
+            if radio.ppm:
+                args += ["-p", str(radio.ppm)]
+            if gain_db is not None:
+                args += ["-g", str(gain_db)]
+            receiver = await asyncio.create_subprocess_exec(
+                *args,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            datagrams: list[tuple[float, bytes]] = []
+            deadline = time.monotonic() + duration_s
+            try:
+                while time.monotonic() < deadline:
+                    # The loop body never awaits by itself, so yield once per round to let the
+                    # event loop reap a child that exited (returncode stays None until then).
+                    await asyncio.sleep(0)
+                    if receiver.returncode is not None:
+                        break  # died at startup (no device, bad arguments): report below
+                    sock.settimeout(min(2.0, max(0.1, deadline - time.monotonic())))
+                    try:
+                        payload, _ = sock.recvfrom(2048)
+                    except TimeoutError:
+                        continue
+                    datagrams.append((time.time(), payload))
+            finally:
+                # Distinguish "exited on its own" from "we stopped it after the full duration":
+                # look at the exit code before stopping, and give the child watcher a moment.
+                await asyncio.sleep(0.1)
+                died_early = receiver.returncode is not None
+                await radio.stop(receiver)
+                stderr = (await receiver.stderr.read()).decode(errors="replace") if receiver.stderr else ""
+        finally:
+            sock.close()
+        if not datagrams and died_early:
+            raise ToolError(f"grgsm_livemon_headless exited with {receiver.returncode}:\n{stderr.strip()[-600:]}")
+        # tshark needs no dongle and no capture capabilities: it reads the pcap we wrote.
+        with tempfile.TemporaryDirectory(prefix="sdr-gsm-") as folder:
+            path = Path(folder) / "capture.pcap"
+            path.write_bytes(gsm.write_pcap(datagrams))
+            tshark = await asyncio.create_subprocess_exec(
+                "tshark", "-r", str(path), "-Y", "gsmtap", "-T", "json", "-q",
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            try:
+                out, _ = await asyncio.wait_for(tshark.communicate(), 120)
+            except asyncio.TimeoutError:
+                await radio.stop(tshark)
+                raise ToolError("tshark did not finish within 120 s.") from None
+        return json.dumps(gsm.summarize(out.decode(errors="replace"), freq_mhz, duration_s, len(datagrams)), indent=1)
 
 
 class BearerAuth:
