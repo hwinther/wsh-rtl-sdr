@@ -15,14 +15,14 @@
 # builds from its sdist, and FROZENLIST_NO_EXTENSIONS makes that the pure-Python version, so no
 # compiler is needed. aiohttp and the rest come as prebuilt wheels.
 
-FROM cgr.dev/chainguard/python:latest-dev@sha256:5e91a3834913ff4e251b9ed79c1a9bb80e8bfb85c1a931a7f6955c49bdbb704b AS deps
+FROM cgr.dev/chainguard/python:latest-dev@sha256:ddadf277d6c6b976870f996a390e1fc912e3a7f685d83a75182f42a739027f89 AS deps
 # The -dev image runs as nonroot (65532); root is only needed to write /opt/deps.
 USER root
 COPY requirements.txt /tmp/requirements.txt
 RUN FROZENLIST_NO_EXTENSIONS=1 pip install --no-cache-dir --no-deps --prefer-binary --target /opt/deps \
         -r /tmp/requirements.txt
 
-FROM cgr.dev/chainguard/python:latest@sha256:5e04c143c732c2d329d4602ecda2a8939ec5f4928109e55e4f468fb45ec3fa5b
+FROM cgr.dev/chainguard/python:latest@sha256:07df561794ce9b796f55ec89c29de77550fdf758c666790822d8dd7485aa70f3
 LABEL maintainer="Hans Christian Winther-Sørensen <docker@wsh.no>"
 COPY --from=deps /opt/deps /opt/deps
 COPY start.py /srv/start.py
